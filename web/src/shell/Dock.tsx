@@ -1,9 +1,11 @@
 import { useRef, useState, type ReactNode } from "react"
-import { Activity, ExternalLink, LayoutGrid, Settings } from "lucide-react"
+import { Activity, LayoutGrid, Plus, Settings } from "lucide-react"
 import { SystemIcon } from "@/components/SystemIcon"
 import { sortedSystems, useSystems } from "@/store/systems"
 import { useWindows, type AppKind } from "@/store/windows"
-import { usePrefs } from "@/store/prefs"
+import { useDialogs } from "@/store/dialogs"
+import { systemMenu } from "@/shell/Dialogs"
+import type { SystemRecord } from "@/lib/types"
 
 const BASE = 50
 const MAX_SCALE = 1.55
@@ -15,6 +17,7 @@ interface Item {
   icon: ReactNode
   running: boolean
   onClick: () => void
+  system?: SystemRecord
 }
 
 function AppIcon({ bg, children }: { bg: string; children: ReactNode }) {
@@ -37,7 +40,6 @@ export function Dock() {
   const systems = useSystems((s) => s.systems)
   const windows = useWindows((s) => s.windows)
   const open = useWindows((s) => s.open)
-  const beszelUrl = usePrefs((s) => s.beszelUrl)
   const [mouseX, setMouseX] = useState<number | null>(null)
   const [hover, setHover] = useState<string>()
   const refs = useRef<Record<string, HTMLDivElement | null>>({})
@@ -55,15 +57,16 @@ export function Dock() {
     icon: <SystemIcon name={s.name} status={s.status} size={BASE} />,
     running: isOpen(`server:${s.id}`),
     onClick: () => open("server", s.id),
+    system: s,
   }))
   const tools: Item[] = [
     app("settings", "Cài đặt", <AppIcon bg="linear-gradient(160deg,#8e8e93,#48484a)"><Settings size={26} /></AppIcon>),
     {
-      key: "beszel",
-      label: "Mở Beszel gốc",
-      icon: <AppIcon bg="linear-gradient(160deg,#f5f5f7,#c7c7cc)"><ExternalLink size={22} color="#1c1c1e" /></AppIcon>,
+      key: "add",
+      label: "Thêm máy",
+      icon: <AppIcon bg="linear-gradient(160deg,#4cd964,#1f9d3a)"><Plus size={28} strokeWidth={2.4} /></AppIcon>,
       running: false,
-      onClick: () => window.open(beszelUrl, "_blank", "noopener"),
+      onClick: () => useDialogs.getState().show({ kind: "addSystem" }),
     },
   ]
 
@@ -87,6 +90,12 @@ export function Dock() {
         style={{ width: BASE * s, transition: mouseX == null ? "width .2s" : undefined }}
         onMouseEnter={() => setHover(it.key)}
         onMouseLeave={() => setHover(undefined)}
+        onContextMenu={(e) => {
+          if (!it.system) return
+          e.preventDefault()
+          setHover(undefined)
+          useDialogs.getState().openMenu(e.clientX, e.clientY - 10, systemMenu(it.system))
+        }}
       >
         {hover === it.key && <div className="dock-tip menu fade-in text-fg" style={{ bottom: BASE * s + 14 }}>{it.label}</div>}
         <button

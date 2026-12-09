@@ -6,6 +6,7 @@ import { logOut } from "@/lib/pb"
 import { sortedSystems, useSystems } from "@/store/systems"
 import { frontWindow, useWindows, type Win } from "@/store/windows"
 import { usePrefs } from "@/store/prefs"
+import { useDialogs } from "@/store/dialogs"
 
 export function appTitle(w: Win | undefined, names: Record<string, string>) {
   if (!w) return "Finder"
@@ -46,7 +47,8 @@ export function MenuBar({ onSpotlight, onLogout, dark }: { onSpotlight: () => vo
   const appleMenu: MenuEntry[] = [
     { label: "Giới thiệu VPS Control", onSelect: () => open("about") },
     { separator: true },
-    { label: "Cài đặt…", shortcut: "⌘,", onSelect: () => open("settings") },
+    { label: "Cài đặt…", shortcut: "Ctrl ,", onSelect: () => open("settings") },
+    { label: "Thông báo cảnh báo…", onSelect: () => open("settings", undefined, "notify") },
     { separator: true },
     { label: "Khoá màn hình và đăng xuất", onSelect: () => {
       logOut()
@@ -55,6 +57,7 @@ export function MenuBar({ onSpotlight, onLogout, dark }: { onSpotlight: () => vo
   ]
 
   const fileMenu: MenuEntry[] = [
+    { label: "Thêm máy…", onSelect: () => useDialogs.getState().show({ kind: "addSystem" }) },
     { label: "Mở Tổng quan", onSelect: () => open("overview") },
     { label: "Mở Activity Monitor", onSelect: () => open("activity") },
     { label: "Tìm máy…", shortcut: "Ctrl K", onSelect: onSpotlight },

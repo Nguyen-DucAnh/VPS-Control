@@ -15,6 +15,10 @@ export interface Win extends Rect {
   id: string
   app: AppKind
   systemId?: string
+  /** the part of the app to show when it opens or comes forward, such as a server's "alerts" */
+  section?: string
+  /** when the section was last asked for, so asking again for the same one still switches to it */
+  sectionAt?: number
   z: number
   minimized: boolean
   maximized: boolean
@@ -29,14 +33,14 @@ const defaults: Record<AppKind, { w: number; h: number }> = {
   overview: { w: 980, h: 640 },
   activity: { w: 980, h: 560 },
   server: { w: 1040, h: 680 },
-  settings: { w: 620, h: 520 },
+  settings: { w: 780, h: 560 },
   about: { w: 420, h: 340 },
 }
 
 interface WindowsState {
   windows: Win[]
   top: number
-  open: (app: AppKind, systemId?: string) => void
+  open: (app: AppKind, systemId?: string, section?: string) => void
   close: (id: string) => void
   closeAll: () => void
   focus: (id: string) => void
@@ -74,18 +78,18 @@ export const useWindows = create<WindowsState>()(
     (set, get) => ({
       windows: [],
       top: 1,
-      open: (app, systemId) => {
+      open: (app, systemId, section) => {
         const id = app === "server" ? `server:${systemId}` : app
         const top = get().top + 1
         const existing = get().windows.find((w) => w.id === id)
         if (existing) {
           set({
             top,
-            windows: get().windows.map((w) => (w.id === id ? { ...w, minimized: false, z: top } : w)),
+            windows: get().windows.map((w) => (w.id === id ? { ...w, minimized: false, z: top, ...(section ? { section, sectionAt: Date.now() } : {}) } : w)),
           })
           return
         }
-        const win: Win = { id, app, systemId, z: top, minimized: false, maximized: false, ...place(app, get().windows.length) }
+        const win: Win = { id, app, systemId, section, sectionAt: section ? Date.now() : undefined, z: top, minimized: false, maximized: false, ...place(app, get().windows.length) }
         set({ top, windows: [...get().windows, win] })
       },
       close: (id) => set({ windows: get().windows.filter((w) => w.id !== id) }),

@@ -127,6 +127,8 @@ export interface AlertRecord extends RecordModel {
   name: string
   triggered: boolean
   value: number
+  /** minutes the condition must last */
+  min?: number
 }
 
 /** The realtime message Beszel sends on the rt_metrics topic, once a second. */

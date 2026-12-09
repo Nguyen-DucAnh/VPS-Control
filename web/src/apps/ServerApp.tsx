@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react"
-import { Box, Cpu, Gauge as GaugeIcon, HardDrive, LayoutDashboard, MemoryStick, Network, Thermometer } from "lucide-react"
+import { Bell, Box, Cpu, Ellipsis, Gauge as GaugeIcon, HardDrive, LayoutDashboard, MemoryStick, Network, Thermometer } from "lucide-react"
 import { DragRegion, TrafficLights, useWindowFocused } from "@/shell/Window"
 import { AreaPanel } from "@/components/Chart"
 import { Bar, Gauge } from "@/components/Gauge"
@@ -8,9 +8,12 @@ import { bytes, infoBandwidth, osName, pct, rate, uptime } from "@/lib/format"
 import { pb } from "@/lib/pb"
 import { ranges, useSystemSeries, type Range } from "@/lib/stats"
 import { useSystems } from "@/store/systems"
+import { useDialogs } from "@/store/dialogs"
+import { systemMenu } from "@/shell/Dialogs"
+import { AlertsPanel } from "@/apps/AlertsPanel"
 import type { SystemDetailsRecord, SystemRecord } from "@/lib/types"
 
-type Section = "overview" | "cpu" | "memory" | "disk" | "network" | "docker"
+type Section = "overview" | "cpu" | "memory" | "disk" | "network" | "docker" | "alerts"
 
 const sections: { key: Section; label: string; icon: React.ReactNode; color: string }[] = [
   { key: "overview", label: "Tổng quan", icon: <LayoutDashboard size={13} />, color: "#0a84ff" },
@@ -19,14 +22,21 @@ const sections: { key: Section; label: string; icon: React.ReactNode; color: str
   { key: "disk", label: "Ổ đĩa", icon: <HardDrive size={13} />, color: "#bf5af2" },
   { key: "network", label: "Mạng", icon: <Network size={13} />, color: "#64d2ff" },
   { key: "docker", label: "Docker", icon: <Box size={13} />, color: "#0a84ff" },
+  { key: "alerts", label: "Cảnh báo", icon: <Bell size={13} />, color: "#ff453a" },
 ]
 
 const C = { cpu: "#ff9f0a", mem: "#30d158", cache: "#64d2ff", swap: "#ff375f", disk: "#bf5af2", read: "#64d2ff", write: "#ff9f0a", up: "#0a84ff", down: "#30d158", la1: "#ff9f0a", la5: "#bf5af2", la15: "#64d2ff", temp: "#ff453a" }
 const containerColors = ["#0a84ff", "#30d158", "#ff9f0a", "#bf5af2", "#ff375f", "#64d2ff"]
 
-export function ServerApp({ systemId }: { systemId: string }) {
+export function ServerApp({ systemId, section: asked, sectionAt }: { systemId: string; section?: string; sectionAt?: number }) {
   const system = useSystems((s) => s.systems[systemId])
-  const [section, setSection] = useState<Section>("overview")
+  const [section, setSection] = useState<Section>((asked as Section) || "overview")
+  const alertCount = useSystems((s) => Object.values(s.alerts).filter((a) => a.system === systemId).length)
+
+  // a request from a menu ("Cảnh báo…") switches to its section, even when the window is already open
+  useEffect(() => {
+    if (asked && sections.some((s) => s.key === asked)) setSection(asked as Section)
+  }, [asked, sectionAt])
   const [range, setRange] = useState<Range>("1h")
   const focused = useWindowFocused()
 
@@ -63,7 +73,10 @@ export function ServerApp({ systemId }: { systemId: string }) {
               <span className="grid h-5 w-5 place-items-center rounded-[5px] text-white" style={{ background: s.color }}>
                 {s.icon}
               </span>
-              {s.label}
+              <span className="flex-1">{s.label}</span>
+              {s.key === "alerts" && alertCount > 0 && (
+                <span className="rounded-full bg-crit px-1.5 text-[10px] font-semibold text-white">{alertCount}</span>
+              )}
             </button>
           ))}
         </nav>
@@ -71,21 +84,41 @@ export function ServerApp({ systemId }: { systemId: string }) {
       <main className="flex min-w-0 flex-1 flex-col">
         <DragRegion className="flex h-[52px] shrink-0 items-center gap-3 border-b border-line px-5" style={{ background: "var(--toolbar)" }}>
           <div className={`text-[14px] font-semibold ${focused ? "" : "text-fg-2"}`}>{sections.find((s) => s.key === section)?.label}</div>
-          <div className="ml-auto segmented text-[12px]" data-nodrag>
-            {(Object.keys(ranges) as Range[]).map((r) => (
-              <button key={r} aria-pressed={range === r} onClick={() => setRange(r)}>
-                {ranges[r].label}
-              </button>
-            ))}
-          </div>
+          {section !== "alerts" && (
+            <div className="ml-auto segmented text-[12px]" data-nodrag>
+              {(Object.keys(ranges) as Range[]).map((r) => (
+                <button key={r} aria-pressed={range === r} onClick={() => setRange(r)}>
+                  {ranges[r].label}
+                </button>
+              ))}
+            </div>
+          )}
+          <button
+            data-nodrag
+            className={`${section === "alerts" ? "ml-auto" : ""} grid h-7 w-8 place-items-center rounded-md text-fg-2 hover:bg-fill-2`}
+            aria-label="Thao tác với máy"
+            title="Sửa, tạm dừng, xoá"
+            onClick={(e) => {
+              const r = e.currentTarget.getBoundingClientRect()
+              useDialogs.getState().openMenu(r.right - 200, r.bottom + 4, systemMenu(system))
+            }}
+          >
+            <Ellipsis size={16} />
+          </button>
         </DragRegion>
-        <Content system={system} section={section} range={range} />
+        {section === "alerts" ? (
+          <div className="scroll min-h-0 flex-1 p-5">
+            <AlertsPanel system={system} />
+          </div>
+        ) : (
+          <Content system={system} section={section} range={range} />
+        )}
       </main>
     </div>
   )
 }
 
-function Content({ system, section, range }: { system: SystemRecord; section: Section; range: Range }) {
+function Content({ system, section, range }: { system: SystemRecord; section: Exclude<Section, "alerts">; range: Range }) {
   const live = system.status === "up"
   const series = useSystemSeries(system.id, range, live)
   const { points } = series

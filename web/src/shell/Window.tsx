@@ -63,7 +63,7 @@ export function TitleBar({ title, right, left }: { title: ReactNode; right?: Rea
     <DragRegion className="relative flex h-[52px] shrink-0 items-center gap-3 border-b border-line px-4" style={{ background: "var(--toolbar)" }}>
       <TrafficLights />
       {left}
-      <div className={`pointer-events-none absolute inset-x-0 text-center text-[13px] font-semibold ${focused ? "" : "text-fg-2"}`}>{title}</div>
+      <div className={`pointer-events-none ml-3 truncate text-[14px] font-semibold ${focused ? "" : "text-fg-2"}`}>{title}</div>
       <div className="ml-auto flex items-center gap-2" data-nodrag>
         {right}
       </div>

@@ -10,6 +10,12 @@ Bảng điều khiển **kiểu macOS** để theo dõi nhiều VPS cùng lúc. 
 - **Cửa sổ máy chủ**: thông tin máy, biểu đồ CPU, tải, bộ nhớ, swap, ổ đĩa, đọc/ghi, mạng, Docker, theo khoảng
   thời gian từ trực tiếp (mỗi giây) đến 30 ngày.
 - **Spotlight** (`Ctrl K`) để tìm và mở máy; cảnh báo đang bật hiện trên thanh menu.
+- **Quản lý máy** ngay trong giao diện: nút **+** trên dock để thêm máy (hiện sẵn lệnh cài agent và lệnh mở cổng),
+  chuột phải vào một máy để sửa, tạm dừng hoặc xoá.
+- **Cảnh báo** trong cửa sổ mỗi máy (mất kết nối, CPU, RAM, ổ đĩa, băng thông, nhiệt độ, tải) và **Thông báo** trong
+  Cài đặt (Telegram, Discord, ntfy, Slack, email), có nút gửi thử.
+
+Mọi việc làm được trong VPS Control, nên không cần mở trang Beszel; Beszel chỉ chạy ngầm để thu số liệu.
 
 ## Cách hoạt động
 
@@ -33,7 +39,9 @@ Script tải bản phát hành mới nhất (Linux amd64 hoặc arm64), kiểm t
 `vps-control`. Đổi cổng hoặc địa chỉ hub bằng biến môi trường: `sudo LISTEN=127.0.0.1:18100 HUB_URL=http://127.0.0.1:8090 bash install-vps-control.sh`.
 Chạy lại script để cập nhật; `sudo bash install-vps-control.sh -u` để gỡ.
 
-Sau đó tạo SSH tunnel cổng `18092` (ví dụ Termius: Port Forwarding, Local `18092` → `127.0.0.1:18092`) và mở
+Lần đầu vào, mở Cài đặt › Thêm máy và điền IP công khai của server này, để lệnh mở cổng cho máy mới có sẵn IP.
+
+Tạo SSH tunnel cổng `18092` (ví dụ Termius: Port Forwarding, Local `18092` → `127.0.0.1:18092`) và mở
 <http://127.0.0.1:18092>.
 
 ## Phát triển

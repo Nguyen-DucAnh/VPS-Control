@@ -13,6 +13,8 @@ import { wallpapers } from "@/lib/wallpapers"
 import { sortedSystems, useSystems } from "@/store/systems"
 import { frontWindow, useWindows, type Win } from "@/store/windows"
 import { usePrefs } from "@/store/prefs"
+import { useDialogs } from "@/store/dialogs"
+import { ContextMenu, Dialogs, systemContext } from "@/shell/Dialogs"
 
 function AppContent({ win }: { win: Win }) {
   switch (win.app) {
@@ -21,9 +23,9 @@ function AppContent({ win }: { win: Win }) {
     case "activity":
       return <ActivityApp />
     case "server":
-      return <ServerApp systemId={win.systemId ?? ""} />
+      return <ServerApp systemId={win.systemId ?? ""} section={win.section} sectionAt={win.sectionAt} />
     case "settings":
-      return <SettingsApp />
+      return <SettingsApp section={win.section} sectionAt={win.sectionAt} />
     case "about":
       return <AboutApp />
   }
@@ -78,7 +80,16 @@ export function Desktop({ onLogout, dark }: { onLogout: () => void; dark: boolea
   const list = sortedSystems(systems)
 
   return (
-    <div className="relative h-full w-full overflow-hidden" style={{ background: wallpapers[wallpaper]?.css ?? wallpapers[0].css }} onMouseDown={() => setSelected(undefined)}>
+    <div className="relative h-full w-full overflow-hidden" style={{ background: wallpapers[wallpaper]?.css ?? wallpapers[0].css }} onMouseDown={() => setSelected(undefined)}
+      onContextMenu={(e) => {
+        e.preventDefault()
+        useDialogs.getState().openMenu(e.clientX, e.clientY, [
+          { label: "Thêm máy…", onSelect: () => useDialogs.getState().show({ kind: "addSystem" }) },
+          { label: "Mở Tổng quan", onSelect: () => open("overview") },
+          { separator: true },
+          { label: "Đổi hình nền…", onSelect: () => open("settings", undefined, "look") },
+        ])
+      }}>
       <MenuBar onSpotlight={() => setSpotlight(true)} onLogout={onLogout} dark={dark} />
 
       {/* Servers sit on the desktop's right edge, as drives do on a Mac. */}
@@ -93,6 +104,7 @@ export function Desktop({ onLogout, dark }: { onLogout: () => void; dark: boolea
               setSelected(s.id)
             }}
             onDoubleClick={() => open("server", s.id)}
+            {...systemContext(s)}
           >
             <SystemIcon name={s.name} status={s.status} size={52} />
             <span
@@ -113,6 +125,8 @@ export function Desktop({ onLogout, dark }: { onLogout: () => void; dark: boolea
 
       <Dock />
       {spotlight && <Spotlight onClose={() => setSpotlight(false)} />}
+      <Dialogs />
+      <ContextMenu />
     </div>
   )
 }

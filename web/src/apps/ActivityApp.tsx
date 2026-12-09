@@ -7,6 +7,7 @@ import { infoBandwidth, pct, rate, uptime } from "@/lib/format"
 import { useSystems } from "@/store/systems"
 import { useWindows } from "@/store/windows"
 import type { SystemRecord } from "@/lib/types"
+import { systemContext } from "@/shell/Dialogs"
 
 type Tab = "cpu" | "mem" | "disk" | "net"
 type Col = "name" | "status" | "cpu" | "mem" | "disk" | "load" | "net" | "uptime" | "version"
@@ -126,6 +127,7 @@ export function ActivityApp() {
                 }}
                 onClick={() => setSelected(s.id)}
                 onDoubleClick={() => open("server", s.id)}
+                {...systemContext(s)}
               >
                 <div className="flex items-center gap-2 px-3 py-1.5">
                   <SystemIcon name={s.name} size={18} showDot={false} />

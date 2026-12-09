@@ -6,11 +6,14 @@ export type Appearance = "auto" | "dark" | "light"
 interface Prefs {
   appearance: Appearance
   wallpaper: number
-  /** where the Beszel hub's own page opens from the dock, for settings this app does not cover */
-  beszelUrl: string
+  /** the public IP of the server the hub runs on, put in the firewall commands shown for a new VPS */
+  hubIp: string
+  /** an address of the hub that agents can reach; when set, install commands include it (-url) */
+  agentHubUrl: string
   setAppearance: (a: Appearance) => void
   setWallpaper: (w: number) => void
-  setBeszelUrl: (u: string) => void
+  setHubIp: (v: string) => void
+  setAgentHubUrl: (v: string) => void
 }
 
 export const usePrefs = create<Prefs>()(
@@ -18,11 +21,13 @@ export const usePrefs = create<Prefs>()(
     (set) => ({
       appearance: "auto",
       wallpaper: 0,
-      beszelUrl: "http://127.0.0.1:18091",
+      hubIp: "",
+      agentHubUrl: "",
       setAppearance: (appearance) => set({ appearance }),
       setWallpaper: (wallpaper) => set({ wallpaper }),
-      setBeszelUrl: (beszelUrl) => set({ beszelUrl }),
+      setHubIp: (hubIp) => set({ hubIp: hubIp.trim() }),
+      setAgentHubUrl: (agentHubUrl) => set({ agentHubUrl: agentHubUrl.trim() }),
     }),
-    { name: "vpsc.prefs" },
+    { name: "vpsc.prefs", version: 1, migrate: (s) => ({ ...(s as object), hubIp: "", agentHubUrl: "" }) as Prefs },
   ),
 )

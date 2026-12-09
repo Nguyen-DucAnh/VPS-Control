@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react"
-import { Activity, AlertTriangle, Cpu, MemoryStick, Search, ServerCrash } from "lucide-react"
+import { Activity, AlertTriangle, Cpu, MemoryStick, Plus, Search, ServerCrash } from "lucide-react"
 import { TitleBar } from "@/shell/Window"
 import { Gauge } from "@/components/Gauge"
 import { StatusPill, SystemIcon } from "@/components/SystemIcon"
@@ -7,6 +7,9 @@ import { infoBandwidth, osName, pct, rate, uptime } from "@/lib/format"
 import { sortedSystems, useSystems } from "@/store/systems"
 import { useWindows } from "@/store/windows"
 import type { SystemRecord } from "@/lib/types"
+import { useDialogs } from "@/store/dialogs"
+import { systemContext } from "@/shell/Dialogs"
+import { Button } from "@/components/ui"
 
 type Filter = "all" | "up" | "down"
 
@@ -51,6 +54,14 @@ export function OverviewApp() {
                 </button>
               ))}
             </div>
+            <button
+              className="grid h-7 w-8 place-items-center rounded-md text-fg-2 hover:bg-fill-2"
+              onClick={() => useDialogs.getState().show({ kind: "addSystem" })}
+              aria-label="Thêm máy"
+              title="Thêm máy"
+            >
+              <Plus size={17} />
+            </button>
             <label className="flex h-7 w-44 items-center gap-1.5 rounded-md bg-fill px-2 text-fg-2">
               <Search size={13} />
               <input
@@ -82,7 +93,11 @@ export function OverviewApp() {
           <div className="grid place-items-center gap-2 py-20 text-center text-fg-2">
             <ServerCrash size={36} className="text-fg-3" />
             <div className="text-[14px] font-medium text-fg">{all.length ? "Không có máy nào khớp" : "Chưa có máy nào"}</div>
-            {!all.length && <div className="text-[12px]">Thêm máy trong Beszel (nút "Thêm Hệ thống"), máy sẽ hiện ở đây.</div>}
+            {!all.length && (
+              <Button kind="primary" className="mt-2" onClick={() => useDialogs.getState().show({ kind: "addSystem" })}>
+                <Plus size={14} /> Thêm máy
+              </Button>
+            )}
           </div>
         ) : (
           <div className="grid gap-3" style={{ gridTemplateColumns: "repeat(auto-fill, minmax(280px, 1fr))" }}>
@@ -119,6 +134,7 @@ function SystemCard({ s }: { s: SystemRecord }) {
   return (
     <button
       onClick={() => open("server", s.id)}
+      {...systemContext(s)}
       className="group flex flex-col gap-3 rounded-xl border border-line bg-fill p-4 text-left transition hover:border-line-strong hover:bg-fill-2"
     >
       <div className="flex items-center gap-3">
