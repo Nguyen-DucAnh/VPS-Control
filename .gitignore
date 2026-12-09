@@ -1,0 +1,8 @@
+node_modules/
+web/dist/
+/vps-control
+/vps-control.exe
+/dist/
+*.log
+.env
+.env.*
