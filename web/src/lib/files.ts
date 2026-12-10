@@ -81,7 +81,9 @@ export const filesApi = {
 
 /** the command that lets VPS Control's key log in as the user who runs it */
 export function authorizeCommand(publicKey: string) {
-  return `mkdir -p ~/.ssh && chmod 700 ~/.ssh && echo '${publicKey}' >> ~/.ssh/authorized_keys && chmod 600 ~/.ssh/authorized_keys`
+  // the leading newline keeps the key on a line of its own when the file's last line has no newline
+  // (sshd skips empty lines)
+  return `mkdir -p ~/.ssh && chmod 700 ~/.ssh && printf '\\n%s\\n' '${publicKey}' >> ~/.ssh/authorized_keys && chmod 600 ~/.ssh/authorized_keys`
 }
 
 export function joinPath(dir: string, name: string) {
