@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react"
-import { Bell, Box, Cpu, Ellipsis, Gauge as GaugeIcon, HardDrive, LayoutDashboard, MemoryStick, Network, Thermometer } from "lucide-react"
+import { Bell, Box, Cpu, Ellipsis, FolderOpen, Gauge as GaugeIcon, HardDrive, LayoutDashboard, MemoryStick, Network, Thermometer } from "lucide-react"
 import { DragRegion, TrafficLights, useWindowFocused } from "@/shell/Window"
 import { AreaPanel } from "@/components/Chart"
 import { Bar, Gauge } from "@/components/Gauge"
@@ -11,9 +11,10 @@ import { useSystems } from "@/store/systems"
 import { useDialogs } from "@/store/dialogs"
 import { systemMenu } from "@/shell/Dialogs"
 import { AlertsPanel } from "@/apps/AlertsPanel"
+import { FilesPanel } from "@/apps/FilesPanel"
 import type { SystemDetailsRecord, SystemRecord } from "@/lib/types"
 
-type Section = "overview" | "cpu" | "memory" | "disk" | "network" | "docker" | "alerts"
+type Section = "overview" | "cpu" | "memory" | "disk" | "network" | "docker" | "files" | "alerts"
 
 const sections: { key: Section; label: string; icon: React.ReactNode; color: string }[] = [
   { key: "overview", label: "Tổng quan", icon: <LayoutDashboard size={13} />, color: "#0a84ff" },
@@ -22,6 +23,7 @@ const sections: { key: Section; label: string; icon: React.ReactNode; color: str
   { key: "disk", label: "Ổ đĩa", icon: <HardDrive size={13} />, color: "#bf5af2" },
   { key: "network", label: "Mạng", icon: <Network size={13} />, color: "#64d2ff" },
   { key: "docker", label: "Docker", icon: <Box size={13} />, color: "#0a84ff" },
+  { key: "files", label: "Tệp", icon: <FolderOpen size={13} />, color: "#5e5ce6" },
   { key: "alerts", label: "Cảnh báo", icon: <Bell size={13} />, color: "#ff453a" },
 ]
 
@@ -84,7 +86,7 @@ export function ServerApp({ systemId, section: asked, sectionAt }: { systemId: s
       <main className="flex min-w-0 flex-1 flex-col">
         <DragRegion className="flex h-[52px] shrink-0 items-center gap-3 border-b border-line px-5" style={{ background: "var(--toolbar)" }}>
           <div className={`text-[14px] font-semibold ${focused ? "" : "text-fg-2"}`}>{sections.find((s) => s.key === section)?.label}</div>
-          {section !== "alerts" && (
+          {section !== "alerts" && section !== "files" && (
             <div className="ml-auto segmented text-[12px]" data-nodrag>
               {(Object.keys(ranges) as Range[]).map((r) => (
                 <button key={r} aria-pressed={range === r} onClick={() => setRange(r)}>
@@ -95,7 +97,7 @@ export function ServerApp({ systemId, section: asked, sectionAt }: { systemId: s
           )}
           <button
             data-nodrag
-            className={`${section === "alerts" ? "ml-auto" : ""} grid h-7 w-8 place-items-center rounded-md text-fg-2 hover:bg-fill-2`}
+            className={`${section === "alerts" || section === "files" ? "ml-auto" : ""} grid h-7 w-8 place-items-center rounded-md text-fg-2 hover:bg-fill-2`}
             aria-label="Thao tác với máy"
             title="Sửa, tạm dừng, xoá"
             onClick={(e) => {
@@ -106,7 +108,9 @@ export function ServerApp({ systemId, section: asked, sectionAt }: { systemId: s
             <Ellipsis size={16} />
           </button>
         </DragRegion>
-        {section === "alerts" ? (
+        {section === "files" ? (
+          <FilesPanel system={system} />
+        ) : section === "alerts" ? (
           <div className="scroll min-h-0 flex-1 p-5">
             <AlertsPanel system={system} />
           </div>
@@ -118,7 +122,7 @@ export function ServerApp({ systemId, section: asked, sectionAt }: { systemId: s
   )
 }
 
-function Content({ system, section, range }: { system: SystemRecord; section: Exclude<Section, "alerts">; range: Range }) {
+function Content({ system, section, range }: { system: SystemRecord; section: Exclude<Section, "alerts" | "files">; range: Range }) {
   const live = system.status === "up"
   const series = useSystemSeries(system.id, range, live)
   const { points } = series

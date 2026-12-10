@@ -65,6 +65,9 @@ User=vps-control
 Environment=LISTEN=$LISTEN
 Environment=HUB_URL=$HUB_URL
 ExecStart=$DIR/vps-control
+# the file browser's SSH key and per-server settings, in /var/lib/vps-control
+StateDirectory=vps-control
+StateDirectoryMode=0700
 Restart=always
 RestartSec=5
 NoNewPrivileges=yes

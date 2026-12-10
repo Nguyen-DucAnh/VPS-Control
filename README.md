@@ -14,6 +14,10 @@ Bảng điều khiển **kiểu macOS** để theo dõi nhiều VPS cùng lúc. 
   chuột phải vào một máy để sửa, tạm dừng hoặc xoá.
 - **Cảnh báo** trong cửa sổ mỗi máy (mất kết nối, CPU, RAM, ổ đĩa, băng thông, nhiệt độ, tải) và **Thông báo** trong
   Cài đặt (Telegram, Discord, ntfy, Slack, email), có nút gửi thử.
+- **Tệp** trong cửa sổ mỗi máy: xem thư mục, đọc và tải tệp về qua SFTP, giống Termius. Chỉ đọc, không sửa hay xoá.
+  VPS Control có khoá SSH riêng (tạo lần chạy đầu, nằm trong `/var/lib/vps-control`); lần đầu mở mục Tệp sẽ hiện lệnh
+  thêm khoá đó vào `~/.ssh/authorized_keys` của user bạn chọn trên VPS. VPS Control chỉ thấy những gì user đó thấy. Khoá
+  của máy được tin ở lần kết nối đầu; nếu sau đó khoá đổi, VPS Control dừng lại và hỏi.
 
 Mọi việc làm được trong VPS Control, nên không cần mở trang Beszel; Beszel chỉ chạy ngầm để thu số liệu.
 
@@ -21,6 +25,7 @@ Mọi việc làm được trong VPS Control, nên không cần mở trang Besze
 
 ```
 Trình duyệt ──► vps-control (127.0.0.1:18092) ──/api──► Beszel hub (127.0.0.1:18091) ◄── agent trên từng VPS
+                         └──/vpsc──► SFTP (cổng 22) tới từng VPS, cho mục Tệp
 ```
 
 `vps-control` là một file chạy duy nhất (Go) chứa sẵn giao diện, và chuyển mọi lời gọi `/api` sang Beszel hub. Đăng nhập

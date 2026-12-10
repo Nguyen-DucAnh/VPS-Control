@@ -6,3 +6,5 @@ web/dist/
 *.log
 .env
 .env.*
+# the file browser's SSH key and settings when run outside systemd
+/data/

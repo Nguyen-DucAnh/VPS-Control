@@ -33,6 +33,8 @@ func env(key, fallback string) string {
 func main() {
 	listen := flag.String("listen", env("LISTEN", "127.0.0.1:18092"), "address to serve on")
 	hub := flag.String("hub", env("HUB_URL", "http://127.0.0.1:18091"), "Beszel hub URL")
+	// systemd sets STATE_DIRECTORY from the unit's StateDirectory=
+	data := flag.String("data", env("DATA_DIR", firstOf(os.Getenv("STATE_DIRECTORY"), "data")), "folder for the file browser's SSH key and settings")
 	showVersion := flag.Bool("version", false, "print the version and exit")
 	flag.Parse()
 
@@ -41,7 +43,7 @@ func main() {
 		return
 	}
 
-	handler, err := newHandler(*hub)
+	handler, err := newHandler(*hub, *data)
 	if err != nil {
 		slog.Error("bad hub URL", "hub", *hub, "err", err)
 		os.Exit(2)
@@ -59,7 +61,15 @@ func main() {
 	}
 }
 
-func newHandler(hubURL string) (http.Handler, error) {
+// firstOf returns the first of a colon-separated list, or fallback when it is empty.
+func firstOf(list, fallback string) string {
+	if first, _, _ := strings.Cut(list, ":"); first != "" {
+		return first
+	}
+	return fallback
+}
+
+func newHandler(hubURL, dataDir string) (http.Handler, error) {
 	target, err := url.Parse(hubURL)
 	if err != nil || target.Scheme == "" || target.Host == "" {
 		return nil, errors.New("want a URL such as http://127.0.0.1:18091")
@@ -82,6 +92,14 @@ func newHandler(hubURL string) (http.Handler, error) {
 
 	mux := http.NewServeMux()
 	mux.Handle("/api/", proxy)
+	if fsvc, err := newFileService(target, dataDir); err != nil {
+		slog.Warn("the file browser is off", "data", dataDir, "err", err)
+		mux.HandleFunc("/vpsc/", func(w http.ResponseWriter, _ *http.Request) {
+			fail(w, http.StatusServiceUnavailable, "off", fmt.Errorf("trình xem tệp đang tắt: %v", err))
+		})
+	} else {
+		mux.Handle("/vpsc/", fsvc.handler())
+	}
 	mux.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) {
 		p := strings.TrimPrefix(path.Clean(r.URL.Path), "/")
 		if p == "" {
